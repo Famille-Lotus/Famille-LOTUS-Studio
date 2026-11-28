@@ -13,7 +13,7 @@ nav { display:flex; flex-wrap:wrap; gap:.5rem; }
 button { font:inherit; min-height:44px; padding:.5rem .8rem; border:2px solid ButtonText; border-radius:.5rem; background:ButtonFace; color:ButtonText; }
 button[aria-pressed=true] { background:Highlight; color:HighlightText; border-color:Highlight; }
 :focus-visible { outline:3px solid LinkText; outline-offset:3px; }
-iframe { display:block; width:100%; height:75vh; min-height:28rem; border:1px solid GrayText; box-sizing:border-box; }
+iframe { display:block; width:100%; height:75vh; height:75dvh; min-height:min(28rem, 80vh); border:1px solid GrayText; box-sizing:border-box; }
 [hidden] { display:none; }
 </style>
 </head>
@@ -30,8 +30,8 @@ iframe { display:block; width:100%; height:75vh; min-height:28rem; border:1px so
 </header>
 <main>
 <p id="status" role="status">Choisissez une application.</p>
-<p><a id="original" hidden>Ouvrir la version historique</a></p>
-<iframe id="app" title="Application LOTUS" referrerpolicy="no-referrer" hidden></iframe>
+<p><a id="enter-app" href="#app" hidden>Aller à l’application</a> <a id="original" hidden>Ouvrir la version historique</a></p>
+<iframe id="app" title="Application LOTUS" referrerpolicy="no-referrer" tabindex="0" hidden></iframe>
 </main>
 <script>
 'use strict';
@@ -39,6 +39,7 @@ const apps = {"ia":{"title":"LOTUS IA","url":"https://famille-lotus.github.io/FA
 const buttons = [...document.querySelectorAll('[data-app]')];
 const frame = document.getElementById('app');
 const original = document.getElementById('original');
+const enter = document.getElementById('enter-app');
 const status = document.getElementById('status');
 let activation = 0;
 
@@ -60,6 +61,7 @@ async function openApp(button) {
   const request = ++activation;
   for (const entry of buttons) entry.setAttribute('aria-pressed', String(entry === button));
   frame.hidden = true;
+  enter.hidden = true;
   frame.removeAttribute('srcdoc');
   original.href = url;
   original.hidden = false;
@@ -76,11 +78,17 @@ async function openApp(button) {
       ? source.replace(/<head\b[^>]*>/i, head => head + setup)
       : source.replace(/<html\b[^>]*>/i, root => root + '<head>' + setup);
     frame.hidden = false;
+    enter.hidden = false;
     status.textContent = title;
   } catch {
     if (request === activation) status.textContent = 'Aperçu indisponible. Ouvrez la version historique.';
   }
 }
+enter.addEventListener('click', event => {
+  event.preventDefault();
+  frame.scrollIntoView({block: 'nearest'});
+  frame.focus();
+});
 for (const button of buttons) button.addEventListener('click', () => openApp(button));
 </script>
 </body>
