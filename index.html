@@ -15,6 +15,10 @@ button[aria-pressed=true] { background:Highlight; color:HighlightText; border-co
 :focus-visible { outline:3px solid LinkText; outline-offset:3px; }
 iframe { display:block; width:100%; height:75vh; height:75dvh; min-height:min(28rem, 80vh); border:1px solid GrayText; box-sizing:border-box; }
 [hidden] { display:none; }
+fieldset { margin:1rem 0; border:1px solid GrayText; }
+fieldset label { display:inline-flex; align-items:center; gap:.45rem; min-height:44px; padding-right:1rem; }
+fieldset input { inline-size:1.25rem; block-size:1.25rem; }
+
 </style>
 </head>
 <body>
@@ -29,6 +33,12 @@ iframe { display:block; width:100%; height:75vh; height:75dvh; min-height:min(28
 </nav>
 </header>
 <main>
+<fieldset id="reading-options">
+<legend>Accessibilité des applications</legend>
+<label><input type="checkbox" id="large-text"> Texte agrandi</label>
+<label><input type="checkbox" id="strong-contrast"> Contraste renforcé</label>
+<label><input type="checkbox" id="reduce-motion"> Réduire les animations</label>
+</fieldset>
 <p id="status" role="status">Choisissez une application.</p>
 <p><a id="enter-app" href="#app" hidden>Aller à l’application</a> <a id="original" hidden>Ouvrir la version historique</a></p>
 <iframe id="app" title="Application LOTUS" referrerpolicy="no-referrer" tabindex="0" hidden></iframe>
@@ -42,6 +52,44 @@ const original = document.getElementById('original');
 const enter = document.getElementById('enter-app');
 const status = document.getElementById('status');
 let activation = 0;
+const readingOptions = ['large-text','strong-contrast','reduce-motion'];
+const childStyles = `
+  :focus-visible { outline:3px solid #1654bd !important; outline-offset:3px !important; }
+  html.studio-large-text { font-size:120%; }
+  html.studio-large-text body { font-size:1.15rem !important; }
+  html.studio-strong-contrast { color-scheme:dark; }
+  html.studio-strong-contrast :where(body,section,article,details,dialog,header,footer,button,input,select,textarea,summary) {
+    background:#101010 !important; color:#fff !important; border-color:#f2f2f2 !important;
+  }
+  html.studio-strong-contrast :where(p,h1,h2,h3,h4,label,small,li,legend,output,span) { color:#fff !important; }
+  html.studio-strong-contrast a { color:#ffe767 !important; }
+  html.studio-strong-contrast :focus-visible { outline-color:#ffe767 !important; }
+  html.studio-reduce-motion *, html.studio-reduce-motion *::before, html.studio-reduce-motion *::after {
+    animation-duration:.01ms !important; animation-iteration-count:1 !important;
+    transition-duration:.01ms !important; scroll-behavior:auto !important;
+  }
+`;
+function applyReading(target = frame) {
+  const root = target.contentDocument?.documentElement;
+  if (!root) return;
+  for (const id of readingOptions) {
+    root.classList.toggle('studio-' + id, document.getElementById(id).checked);
+  }
+}
+for (const id of readingOptions) {
+  const control = document.getElementById(id);
+  try {
+    const saved = localStorage.getItem('lotus-studio:a11y:' + id);
+    control.checked = saved === null
+      ? id === 'reduce-motion' && matchMedia('(prefers-reduced-motion: reduce)').matches
+      : saved === 'true';
+  } catch {}
+  control.addEventListener('change', () => {
+    applyReading();
+    try { localStorage.setItem('lotus-studio:a11y:' + id,String(control.checked)); } catch {}
+  });
+}
+
 
 function scopeStorage(key) {
   // Legacy pages reuse several keys. A prefix keeps each application's data distinct.
@@ -71,9 +119,17 @@ async function openApp(button) {
     const source = await new Response(stream).text();
     if (request !== activation) return;
     const setup = '<base href="about:srcdoc"><script>(' + scopeStorage.toString() + ')(' +
-      JSON.stringify(key) + ');<\/script>';
+      JSON.stringify(key) + ');<\/script><style>' + childStyles + '</style>';
     const nextFrame = frame.cloneNode(false);
     nextFrame.title = title;
+    nextFrame.addEventListener('load', () => {
+      if (request !== activation || nextFrame !== frame) return;
+      applyReading(nextFrame);
+      if (key === 'protection') {
+        const exit = nextFrame.contentDocument?.getElementById('quick-exit');
+        if (exit) exit.target = '_top';
+      }
+    });
     nextFrame.srcdoc = /<head\b/i.test(source)
       ? source.replace(/<head\b[^>]*>/i, head => head + setup)
       : source.replace(/<html\b[^>]*>/i, root => root + '<head>' + setup);
