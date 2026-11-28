@@ -7,3 +7,9 @@ Le serveur Node.js sert le fichier du studio en HTTPS et exige une authentificat
 - LOTUS_STAGE_USER et LOTUS_STAGE_PASSWORD pour l’accès de recette, avec un mot de passe aléatoire d’au moins 20 caractères.
 
 Lancer `node preproduction/start.mjs`. Pour iPhone ou iPad, configurer sur un hôte interne autorisé un nom DNS joignable depuis les appareils et un certificat reconnu par Safari. Exposer l’origine via un proxy privé qui conserve l’en-tête Host, avec accès par réseau de recette ou VPN. L’authentification doit aussi protéger l’URL du proxy. Utiliser des données d’essai et transmettre les accès séparément. Aucun certificat ni mot de passe ne doit être ajouté à Git.
+
+## Recette depuis iPhone et iPad
+
+Sur un hôte déjà disponible et autorisé, un proxy privé comme Tailscale Serve peut fournir une URL HTTPS au sein d’un réseau d’appareils autorisés. Réserver un nom d’hôte distinct à chaque studio. Sur l’hôte LOTUS, définir LOTUS_TLS_TERMINATED_PROXY=1 et LOTUS_ORIGIN sur l’origine HTTPS définitive. Le service Node reste en HTTP sur la boucle locale, le proxy termine TLS et doit préserver l’en-tête Host. L’authentification de recette reste obligatoire. Vérifier l’absence d’accès hors VPN, la reconnaissance du certificat par Safari et la demande d’authentification avant de transmettre le lien.
+
+- [Accès privé avec Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve)
