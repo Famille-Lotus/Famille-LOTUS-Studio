@@ -25,6 +25,7 @@ const options = {requestTimeout:15_000,headersTimeout:10_000};
 const serve = async (request,response) => {
   response.setHeader('cache-control','no-store');
   response.setHeader('referrer-policy','no-referrer');
+  response.setHeader('permissions-policy','camera=(self), microphone=(self), geolocation=()');
   response.setHeader('x-content-type-options','nosniff');
   response.setHeader('x-frame-options','SAMEORIGIN');
   if (request.headers.host !== origin.host) {
