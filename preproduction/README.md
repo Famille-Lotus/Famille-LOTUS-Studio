@@ -13,3 +13,8 @@ Lancer `node preproduction/start.mjs`. Pour iPhone ou iPad, configurer sur un h�
 Sur un hôte déjà disponible et autorisé, un proxy privé comme Tailscale Serve peut fournir une URL HTTPS au sein d’un réseau d’appareils autorisés. Réserver un nom d’hôte distinct à chaque studio. Sur l’hôte LOTUS, définir LOTUS_TLS_TERMINATED_PROXY=1 et LOTUS_ORIGIN sur l’origine HTTPS définitive. Le service Node reste en HTTP sur la boucle locale, le proxy termine TLS et doit préserver l’en-tête Host. L’authentification de recette reste obligatoire. Vérifier l’absence d’accès hors VPN, la reconnaissance du certificat par Safari et la demande d’authentification avant de transmettre le lien.
 
 - [Accès privé avec Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve)
+
+Sur iPhone et iPad, la solution VPN peut utiliser un hôte Linux déjà disponible. Le Mac utilisé pour les builds iOS peut rester un runner GitHub hébergé. Si un domaine et un compte Cloudflare sont déjà disponibles, une autre configuration possible est Cloudflare Tunnel avec deux applications Cloudflare Access et deux origines distinctes. Créer et vérifier les règles d’accès nominatives avant de raccorder les origines, puis confirmer le refus depuis une session sans accès. Le test public d’une URL ne remplace pas cette vérification privée.
+
+- [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)
+- [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/)
