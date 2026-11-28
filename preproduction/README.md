@@ -18,3 +18,9 @@ Sur iPhone et iPad, la solution VPN peut utiliser un hôte Linux déjà disponib
 
 - [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)
 - [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/)
+
+## Relais privé LOTUS IA
+
+Le relais est désactivé par défaut. Le studio servi par ce serveur ne transmet alors aucune requête IA. Après validation du budget et du fournisseur, injecter LOTUS_AI_RELAY=1 et LOTUS_AI_TOKEN dans l’environnement privé du serveur. Le point de terminaison historique est fixe. Le serveur exige l’accès de préproduction et une requête provenant de l’origine LOTUS. Il plafonne les requêtes à six par minute et soixante par jour par processus et limite les tailles et délais. Le plafond technique est remis à zéro au redémarrage et ne remplace pas un budget chez le prestataire. Le navigateur reçoit le texte de réponse uniquement. N’utiliser que des données fictives pour la recette.
+
+- [Recette iPhone et iPad](../mobile/recette-iphone-ipad.md)
