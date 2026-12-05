@@ -40,6 +40,7 @@ jobs:
           node --input-type=module <<'JS'
           import { createHash, sign } from 'node:crypto';
           import { writeFileSync } from 'node:fs';
+          import { readAppStoreConnectKey } from './mobile/app-store-connect-key.mjs';
           const env = process.env;
           const matches = bytes => createHash('sha256').update(bytes).digest('hex') === env.PROFILE_SHA;
           async function getProfile() {
@@ -51,12 +52,13 @@ jobs:
             const header = encode({ alg: 'ES256', kid: env.ASC_KEY_ID, typ: 'JWT' });
             const claims = encode({ iss: env.ASC_ISSUER_ID, iat: now, exp: now + 300, aud: 'appstoreconnect-v1', scope: ['GET /v1/profiles'] });
             const payload = header + '.' + claims;
-            let signature;
-            try {
-              signature = sign('sha256', Buffer.from(payload), { key: env.ASC_PRIVATE_KEY, dsaEncoding: 'ieee-p1363' });
-            } catch {
-              throw new Error('Impossible d’utiliser la clé App Store Connect enregistrée.');
+            if (!env.ASC_KEY_ID?.trim() || !env.ASC_ISSUER_ID?.trim()) {
+              throw new Error('Les identifiants de clé et d’émetteur App Store Connect sont requis pour récupérer le profil Apple.');
             }
+            const signature = sign('sha256', Buffer.from(payload), {
+              key: readAppStoreConnectKey(env.ASC_PRIVATE_KEY),
+              dsaEncoding: 'ieee-p1363'
+            });
             const token = payload + '.' + signature.toString('base64url');
             const origin = 'https://api.appstoreconnect.apple.com';
             let url = new URL('/v1/profiles', origin);
@@ -144,7 +146,17 @@ jobs:
           work="$(mktemp -d "$RUNNER_TEMP/asc.XXXXXX")"
           trap 'rm -rf "$work" "$RUNNER_TEMP/ios-distribution"' EXIT
           mkdir "$work/private_keys"
-          printf '%s\n' "$ASC_PRIVATE_KEY" > "$work/private_keys/AuthKey_$ASC_KEY_ID.p8"
+          node --input-type=module - "$work/private_keys/AuthKey_$ASC_KEY_ID.p8" <<'JS'
+          import { writeFileSync } from 'node:fs';
+          import { readAppStoreConnectKey } from './mobile/app-store-connect-key.mjs';
+          try {
+            const key = readAppStoreConnectKey(process.env.ASC_PRIVATE_KEY);
+            writeFileSync(process.argv[2], key.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600, flag: 'wx' });
+          } catch (error) {
+            console.error(error.message);
+            process.exitCode = 1;
+          }
+          JS
           cd "$work"
           shopt -s nullglob
           ipa=("$RUNNER_TEMP"/ios-distribution/export/*.ipa)
