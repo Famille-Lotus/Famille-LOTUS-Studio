@@ -35,6 +35,11 @@ if [[ "$platform" == "ios" ]]; then
     -destination 'generic/platform=iOS' -archivePath "$output/App.xcarchive" \
     "DEVELOPMENT_TEAM=$IOS_TEAM_ID" CODE_SIGN_STYLE=Manual "PROVISIONING_PROFILE_SPECIFIER=$IOS_PROFILE_NAME" \
     'CODE_SIGN_IDENTITY=Apple Distribution' archive
+  archived_bundle_id="$(plutil -extract CFBundleIdentifier raw "$output/App.xcarchive/Products/Applications/App.app/Info.plist")"
+  [[ "$archived_bundle_id" == "$bundle_id" ]] || {
+    echo "Identifiant iOS de l’archive incohérent avec le profil de distribution." >&2
+    exit 2
+  }
   xcodebuild -exportArchive -archivePath "$output/App.xcarchive" \
     -exportOptionsPlist "$IOS_EXPORT_OPTIONS_PLIST" -exportPath "$output/export"
   compgen -G "$output/export/*.ipa" >/dev/null
