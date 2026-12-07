@@ -192,7 +192,7 @@ async function openApp(button) {
   for (const entry of buttons) entry.setAttribute('aria-pressed', String(entry === button));
   frame.hidden = true;
   enter.hidden = true;
-  returnToStudio.hidden = true;
+  returnToStudio.hidden = false;
   status.textContent = 'Chargement de ' + title + '…';
   try {
     const bytes = Uint8Array.from(atob(html), char => char.charCodeAt(0));
@@ -219,7 +219,6 @@ async function openApp(button) {
     frame = nextFrame;
     frame.hidden = false;
     enter.hidden = false;
-    returnToStudio.hidden = false;
     status.textContent = title;
   } catch {
     if (request === activation) status.textContent = 'Aperçu indisponible. Ouvrez la version historique.';
