@@ -186,6 +186,8 @@ function scopeStorage(key) {
 async function openApp(button) {
   const key = button.dataset.app;
   const {title, html} = apps[key];
+  enter.textContent = 'Aller à ' + title;
+  original.textContent = 'Ouvrir la version historique de ' + title;
   original.href = historicalUrls[key];
   original.hidden = false;
   const request = ++activation;
