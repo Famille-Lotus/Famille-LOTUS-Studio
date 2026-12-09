@@ -40,7 +40,7 @@ fieldset input { inline-size:1.25rem; block-size:1.25rem; }
 <label><input type="checkbox" id="reduce-motion"> Réduire les animations</label>
 </fieldset>
 <p id="status" role="status">Choisissez une application.</p>
-<p><a id="enter-app" href="#app" hidden>Aller à l’application</a> <a id="original" hidden>Ouvrir la version historique</a></p>
+<p><a id="enter-app" href="#app" hidden>Aller à l’application</a> <a id="original" hidden>Ouvrir la version historique</a> <button type="button" id="return-to-studio" hidden>Retour au studio</button></p>
 <iframe id="app" title="Application LOTUS" referrerpolicy="no-referrer" tabindex="0" hidden></iframe>
 </main>
 <script>
@@ -51,6 +51,7 @@ let frame = document.getElementById('app');
 const original = document.getElementById('original');
 const enter = document.getElementById('enter-app');
 const status = document.getElementById('status');
+const returnToStudio = document.getElementById('return-to-studio');
 let activation = 0;
 const readingOptions = ['large-text','strong-contrast','reduce-motion'];
 const childStyles = `
@@ -112,6 +113,7 @@ async function openApp(button) {
   enter.hidden = true;
   original.href = url;
   original.hidden = false;
+  returnToStudio.hidden = false;
   status.textContent = 'Chargement de ' + title + '…';
   try {
     const bytes = Uint8Array.from(atob(html), char => char.charCodeAt(0));
@@ -122,6 +124,7 @@ async function openApp(button) {
       JSON.stringify(key) + ');<\/script><style>' + childStyles + '</style>';
     const nextFrame = frame.cloneNode(false);
     nextFrame.title = title;
+    nextFrame.setAttribute('allow', key === 'ia' ? 'microphone; geolocation' : "microphone 'none'; geolocation 'none'");
     nextFrame.addEventListener('load', () => {
       if (request !== activation || nextFrame !== frame) return;
       applyReading(nextFrame);
@@ -146,6 +149,21 @@ enter.addEventListener('click', event => {
   event.preventDefault();
   frame.scrollIntoView({block: 'nearest'});
   frame.focus();
+});
+returnToStudio.addEventListener('click', () => {
+  const selected = buttons.find(button => button.getAttribute('aria-pressed') === 'true');
+  activation++;
+  const emptyFrame = frame.cloneNode(false);
+  emptyFrame.removeAttribute('srcdoc');
+  emptyFrame.hidden = true;
+  frame.replaceWith(emptyFrame);
+  frame = emptyFrame;
+  enter.hidden = true;
+  original.hidden = true;
+  returnToStudio.hidden = true;
+  status.textContent = 'Choisissez une application.';
+  for (const button of buttons) button.setAttribute('aria-pressed', 'false');
+  selected?.focus();
 });
 for (const button of buttons) button.addEventListener('click', () => openApp(button));
 </script>
