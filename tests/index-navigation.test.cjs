@@ -128,3 +128,26 @@ test('les cinq applications restent accessibles quand le visuel est indisponible
   const cached = studio();
   assert.equal(cached.classes.has('map-unavailable'), false);
 });
+
+test('quitter une application retire immédiatement son cadre et ses autorisations, même si le nouvel aperçu échoue', async () => {
+  let fail = false;
+  function controlledDecompression(format) {
+    if (fail) throw new Error('Décompression indisponible');
+    return new DecompressionStream(format);
+  }
+  const { buttons, getElementById, sandbox } = studio(controlledDecompression);
+  await buttons[0].event.click();
+  const assistantFrame = vm.runInContext('frame', sandbox);
+  assert.equal(assistantFrame.attr.allow, 'microphone; geolocation');
+  fail = true;
+  const pending = buttons[4].event.click();
+  const emptyFrame = vm.runInContext('frame', sandbox);
+  assert.notEqual(emptyFrame, assistantFrame);
+  assert.equal(assistantFrame.replacement, emptyFrame);
+  assert.equal(emptyFrame.attr.allow, "microphone 'none'; geolocation 'none'");
+  assert.equal(emptyFrame.hidden, true);
+  await pending;
+  assert.equal(vm.runInContext('frame', sandbox), emptyFrame);
+  assert.equal(getElementById('original').hidden, false);
+  assert.match(getElementById('status').textContent, /Aperçu indisponible/);
+});
