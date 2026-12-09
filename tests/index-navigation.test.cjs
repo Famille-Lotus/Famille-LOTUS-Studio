@@ -1,0 +1,103 @@
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { test } = require('node:test');
+const vm = require('node:vm');
+
+const html = readFileSync(process.env.LOTUS_INDEX || join(__dirname, '..', 'index.html'), 'utf8');
+const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
+const ids = ['ia', 'culture', 'habitat', 'protection', 'match'];
+
+function element() {
+  return {
+    hidden: true,
+    event: {},
+    attr: {},
+    addEventListener(name, listener) { this.event[name] = listener; },
+    setAttribute(key, value) { this.attr[key] = value; },
+    removeAttribute(key) { delete this.attr[key]; },
+    cloneNode() { return element(); },
+    replaceWith(replacement) { this.replacement = replacement; },
+    focus() { this.focused = true; }
+  };
+}
+
+function studio(decompress = DecompressionStream) {
+  const elements = new Map();
+  const getElementById = id => {
+    if (!elements.has(id)) elements.set(id, element());
+    return elements.get(id);
+  };
+  const buttons = ids.map(app => Object.assign(element(), { dataset: { app } }));
+  const sandbox = vm.createContext({
+    Blob, Response, atob, DecompressionStream: decompress, matchMedia: () => ({}),
+    document: {
+      getElementById,
+      querySelectorAll: () => buttons,
+      querySelector: selector => selector === '.lotus-map'
+        ? { src: 'data:image/png;base64,AA==' }
+        : buttons.find(button => button.attr['aria-pressed'] === 'true')
+    }
+  });
+  vm.runInContext(script, sandbox);
+  return { buttons, getElementById, sandbox };
+}
+
+test('les cinq aperçus LOTUS s’ouvrent et rendent le focus à leur entrée', async () => {
+  const { buttons, getElementById, sandbox } = studio();
+  for (const button of buttons) {
+    await button.event.click();
+    const frame = vm.runInContext('frame', sandbox);
+    assert.equal(frame.hidden, false);
+    assert.match(frame.srcdoc, /<html\b/i);
+    assert.equal(button.attr['aria-pressed'], 'true');
+    assert.match(getElementById('original').href, /^https:\/\/famille-lotus\.github\.io\//);
+    getElementById('return-to-studio').event.click();
+    assert.equal(vm.runInContext('frame.hidden', sandbox), true);
+    assert.equal(getElementById('original').hidden, true);
+    assert.equal(button.attr['aria-pressed'], 'false');
+    assert.equal(button.focused, true);
+  }
+});
+
+test('la version historique reste accessible quand la décompression échoue', async () => {
+  const { buttons, getElementById, sandbox } = studio(failingDecompression);
+  await buttons[0].event.click();
+  assert.equal(vm.runInContext('frame.hidden', sandbox), true);
+  assert.equal(getElementById('original').hidden, false);
+  assert.match(getElementById('status').textContent, /Aperçu indisponible/);
+});
+
+function failingDecompression() {
+  throw new Error('Décompression indisponible');
+}
+
+test('revenir pendant le chargement ne rouvre pas l’aperçu', async () => {
+  const { buttons, getElementById, sandbox } = studio();
+  const pending = buttons[0].event.click();
+  getElementById('return-to-studio').event.click();
+  await pending;
+  assert.equal(vm.runInContext('frame.hidden', sandbox), true);
+  assert.equal(getElementById('status').textContent, 'Choisissez une application.');
+});
+
+test('un changement rapide de module garde le dernier aperçu et ses autorisations', async () => {
+  const { buttons, getElementById, sandbox } = studio();
+  const assistant = buttons[0];
+  const match = buttons[4];
+
+  await assistant.event.click();
+  const assistantFrame = vm.runInContext('frame', sandbox);
+  assert.equal(assistantFrame.attr.allow, 'microphone; geolocation');
+
+  const pendingAssistant = assistant.event.click();
+  const pendingMatch = match.event.click();
+  await Promise.all([pendingAssistant, pendingMatch]);
+
+  const matchFrame = vm.runInContext('frame', sandbox);
+  assert.match(matchFrame.title, /Match/);
+  assert.equal(matchFrame.attr.allow, "microphone 'none'; geolocation 'none'");
+  assert.equal(assistant.attr['aria-pressed'], 'false');
+  assert.equal(match.attr['aria-pressed'], 'true');
+  assert.match(getElementById('original').href, /Famille-Lotus-Match\//);
+});
