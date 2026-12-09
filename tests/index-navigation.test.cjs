@@ -79,3 +79,24 @@ test('revenir pendant le chargement ne rouvre pas l’aperçu', async () => {
   assert.equal(vm.runInContext('frame.hidden', sandbox), true);
   assert.equal(getElementById('status').textContent, 'Choisissez une application.');
 });
+
+test('un changement rapide de module garde le dernier aperçu et ses autorisations', async () => {
+  const { buttons, getElementById, sandbox } = studio();
+  const assistant = buttons[0];
+  const match = buttons[4];
+
+  await assistant.event.click();
+  const assistantFrame = vm.runInContext('frame', sandbox);
+  assert.equal(assistantFrame.attr.allow, 'microphone; geolocation');
+
+  const pendingAssistant = assistant.event.click();
+  const pendingMatch = match.event.click();
+  await Promise.all([pendingAssistant, pendingMatch]);
+
+  const matchFrame = vm.runInContext('frame', sandbox);
+  assert.match(matchFrame.title, /Match/);
+  assert.equal(matchFrame.attr.allow, "microphone 'none'; geolocation 'none'");
+  assert.equal(assistant.attr['aria-pressed'], 'false');
+  assert.equal(match.attr['aria-pressed'], 'true');
+  assert.match(getElementById('original').href, /Famille-Lotus-Match\//);
+});
