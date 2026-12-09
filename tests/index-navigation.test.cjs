@@ -23,25 +23,31 @@ function element() {
   };
 }
 
-function studio(decompress = DecompressionStream) {
+function studio(decompress = DecompressionStream, logoReady = true) {
   const elements = new Map();
   const getElementById = id => {
     if (!elements.has(id)) elements.set(id, element());
     return elements.get(id);
   };
   const buttons = ids.map(app => Object.assign(element(), { dataset: { app } }));
+  const map = Object.assign(element(), { complete: logoReady, naturalWidth: logoReady ? 1254 : 0 });
+  const navigation = getElementById('applications');
+  const classes = new Set(['map-unavailable']);
+  navigation.classList = { toggle(name, enabled) {
+    if (enabled) classes.add(name); else classes.delete(name);
+  }};
   const sandbox = vm.createContext({
     Blob, Response, atob, DecompressionStream: decompress, matchMedia: () => ({}),
     document: {
       getElementById,
       querySelectorAll: () => buttons,
       querySelector: selector => selector === '.lotus-map'
-        ? { src: 'data:image/png;base64,AA==' }
+        ? map
         : buttons.find(button => button.attr['aria-pressed'] === 'true')
     }
   });
   vm.runInContext(script, sandbox);
-  return { buttons, getElementById, sandbox };
+  return { buttons, getElementById, sandbox, map, classes };
 }
 
 test('les cinq aperçus LOTUS s’ouvrent et rendent le focus à leur entrée', async () => {
@@ -101,4 +107,24 @@ test('un changement rapide de module garde le dernier aperçu et ses autorisatio
   assert.equal(assistant.attr['aria-pressed'], 'false');
   assert.equal(match.attr['aria-pressed'], 'true');
   assert.match(getElementById('original').href, /Famille-Lotus-Match\//);
+});
+
+test('les cinq applications restent accessibles quand le visuel est indisponible', async () => {
+  const { map, classes, buttons, getElementById } = studio(DecompressionStream, false);
+  assert.ok(html.includes('id="applications" class="map-unavailable"'));
+  assert.ok(classes.has('map-unavailable'));
+  map.complete = true;
+  map.event.error();
+  assert.ok(classes.has('map-unavailable'));
+  for (const button of buttons) {
+    await button.event.click();
+    assert.equal(button.attr['aria-pressed'], 'true');
+    getElementById('return-to-studio').event.click();
+    assert.ok(button.focused);
+  }
+  map.naturalWidth = 1254;
+  map.event.load();
+  assert.equal(classes.has('map-unavailable'), false);
+  const cached = studio();
+  assert.equal(cached.classes.has('map-unavailable'), false);
 });
