@@ -1,9 +1,10 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
 
-const html = readFileSync(process.env.LOTUS_INDEX || 'index.html', 'utf8');
+const html = readFileSync(process.env.LOTUS_INDEX || join(__dirname, '..', 'index.html'), 'utf8');
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const ids = ['ia', 'culture', 'habitat', 'protection', 'match'];
 
