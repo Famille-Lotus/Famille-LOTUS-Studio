@@ -162,12 +162,22 @@ function scopeStorage(key) {
   Object.defineProperty(window, 'localStorage', {value: scopedStorage});
 }
 
+function clearFrame() {
+  const emptyFrame = frame.cloneNode(false);
+  emptyFrame.removeAttribute('srcdoc');
+  emptyFrame.title = 'Application LOTUS';
+  emptyFrame.setAttribute('allow', "microphone 'none'; geolocation 'none'");
+  emptyFrame.hidden = true;
+  frame.replaceWith(emptyFrame);
+  frame = emptyFrame;
+}
+
 async function openApp(button) {
   const key = button.dataset.app;
   const {title, url, html} = apps[key];
   const request = ++activation;
   for (const entry of buttons) entry.setAttribute('aria-pressed', String(entry === button));
-  frame.hidden = true;
+  clearFrame();
   enter.hidden = true;
   original.href = url;
   original.hidden = false;
@@ -211,11 +221,7 @@ enter.addEventListener('click', event => {
 returnToStudio.addEventListener('click', () => {
   const selected = buttons.find(button => button.getAttribute('aria-pressed') === 'true');
   activation++;
-  const emptyFrame = frame.cloneNode(false);
-  emptyFrame.removeAttribute('srcdoc');
-  emptyFrame.hidden = true;
-  frame.replaceWith(emptyFrame);
-  frame = emptyFrame;
+  clearFrame();
   enter.hidden = true;
   original.hidden = true;
   returnToStudio.hidden = true;
