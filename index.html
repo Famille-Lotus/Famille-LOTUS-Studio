@@ -19,17 +19,56 @@ fieldset { margin:1rem 0; border:1px solid GrayText; }
 fieldset label { display:inline-flex; align-items:center; gap:.45rem; min-height:44px; padding-right:1rem; }
 fieldset input { inline-size:1.25rem; block-size:1.25rem; }
 
+
+nav[aria-label="Applications"] { position:relative; display:block; width:min(100%,34rem); margin:auto; }
+.lotus-map { display:block; width:100%; height:auto; }
+nav[aria-label="Applications"] button {
+  position:absolute; left:var(--x); top:var(--y); width:var(--w); height:var(--h);
+  min-width:44px; min-height:44px; box-sizing:border-box; padding:0;
+  background:transparent; border:0; border-radius:18%; cursor:pointer; touch-action:manipulation;
+}
+nav[aria-label="Applications"] button span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+nav[aria-label="Applications"] button:is(:focus-visible,[aria-pressed=true]) {
+  outline:3px solid #fff; outline-offset:2px; box-shadow:0 0 0 5px #063d38;
+}
+[data-app=ia] { --x:36%; --y:5%; --w:28%; --h:23%; }
+[data-app=habitat] { --x:12%; --y:23%; --w:25%; --h:15%; }
+[data-app=culture] { --x:64%; --y:23%; --w:25%; --h:15%; }
+[data-app=protection] { --x:8%; --y:44%; --w:26%; --h:16%; }
+[data-app=match] { --x:66%; --y:44%; --w:26%; --h:16%; }
+body:has(#large-text:checked, #strong-contrast:checked) nav[aria-label="Applications"] {
+  display:flex; flex-wrap:wrap; justify-content:center; gap:.55rem;
+}
+body:has(#large-text:checked, #strong-contrast:checked) .lotus-map { display:none; }
+body:has(#large-text:checked, #strong-contrast:checked) nav[aria-label="Applications"] button {
+  position:static; width:auto; height:auto; padding:.5rem .8rem;
+  border:2px solid ButtonText; border-radius:.5rem; background:ButtonFace; color:ButtonText;
+}
+body:has(#large-text:checked, #strong-contrast:checked) nav[aria-label="Applications"] button span {
+  position:static; width:auto; height:auto; clip-path:none;
+}
+body:has(#large-text:checked) { font-size:1.3rem; }
+@media (max-width: 380px) {
+  nav[aria-label="Applications"] { display:flex; flex-wrap:wrap; gap:.55rem; }
+  .lotus-map { display:none; }
+  nav[aria-label="Applications"] button {
+    position:static; width:auto; height:auto; padding:.5rem .8rem;
+    border:2px solid ButtonText; border-radius:.5rem; background:ButtonFace; color:ButtonText;
+  }
+  nav[aria-label="Applications"] button span { position:static; width:auto; height:auto; clip-path:none; }
+}
 </style>
 </head>
 <body>
 <header>
 <h1>Famille LOTUS Studio</h1>
 <nav aria-label="Applications">
-<button type="button" data-app="ia" aria-pressed="false">LOTUS IA</button>
-<button type="button" data-app="culture" aria-pressed="false">LOTUS Culture</button>
-<button type="button" data-app="habitat" aria-pressed="false">LOTUS Habitat</button>
-<button type="button" data-app="protection" aria-pressed="false">LOTUS Protection</button>
-<button type="button" data-app="match" aria-pressed="false">LOTUS Match — Jardin de Sérénité</button>
+<img class="lotus-map" src="logo-lotus-studio.png" width="1254" height="1254" alt="">
+<button type="button" data-app="ia" aria-pressed="false"><span>LOTUS IA</span></button>
+<button type="button" data-app="culture" aria-pressed="false"><span>LOTUS Culture</span></button>
+<button type="button" data-app="habitat" aria-pressed="false"><span>LOTUS Habitat</span></button>
+<button type="button" data-app="protection" aria-pressed="false"><span>LOTUS Protection</span></button>
+<button type="button" data-app="match" aria-pressed="false"><span>LOTUS Match — Jardin de Sérénité</span></button>
 </nav>
 </header>
 <main>
